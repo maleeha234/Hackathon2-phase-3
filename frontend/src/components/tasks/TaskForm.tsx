@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Calendar, X } from "lucide-react";
+import { Calendar, X, Flag, Tag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
-import { Task, TaskFormData } from "@/types";
+import { Task, TaskFormData, Priority, Category } from "@/types";
 
 interface TaskFormProps {
   isOpen: boolean;
@@ -27,6 +27,8 @@ export function TaskForm({
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [dueDate, setDueDate] = React.useState("");
+  const [priority, setPriority] = React.useState<Priority>("medium");
+  const [category, setCategory] = React.useState<Category>("others");
   const [error, setError] = React.useState("");
 
   // Reset form when opening/closing
@@ -34,11 +36,16 @@ export function TaskForm({
     if (isOpen && task) {
       setTitle(task.title);
       setDescription(task.description || "");
-      setDueDate(task.dueDate || "");
+      // Format YYYY-MM-DD for date input
+      setDueDate(task.due_date ? task.due_date.split('T')[0] : "");
+      setPriority(task.priority || "medium");
+      setCategory(task.category || "others");
     } else if (isOpen && !task) {
       setTitle("");
       setDescription("");
       setDueDate("");
+      setPriority("medium");
+      setCategory("others");
     }
     setError("");
   }, [isOpen, task]);
@@ -56,15 +63,13 @@ export function TaskForm({
       setError("Title must be 100 characters or less");
       return;
     }
-    if (description.length > 1000) {
-      setError("Description must be 1000 characters or less");
-      return;
-    }
 
     onSubmit({
       title: title.trim(),
       description: description.trim() || undefined,
-      dueDate: dueDate || undefined,
+      due_date: dueDate || undefined,
+      priority,
+      category,
     });
   };
 
@@ -125,18 +130,53 @@ export function TaskForm({
               "resize-none"
             )}
           />
-          {description.length > 900 && (
-            <p className="text-xs text-gray-500 text-right">
-              {description.length}/1000 characters
-            </p>
-          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-gray-700">
+              Priority
+            </label>
+            <div className="relative">
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as Priority)}
+                disabled={isLoading}
+                className="w-full h-11 pl-10 pr-3 text-sm border rounded-md appearance-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+              <Flag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-gray-700">
+              Category
+            </label>
+            <div className="relative">
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as Category)}
+                disabled={isLoading}
+                className="w-full h-11 pl-10 pr-3 text-sm border rounded-md appearance-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="work">Work</option>
+                <option value="personal">Personal</option>
+                <option value="home">Home</option>
+                <option value="health">Health</option>
+                <option value="shopping">Shopping</option>
+                <option value="others">Others</option>
+              </select>
+              <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
+          </div>
         </div>
 
         <div className="space-y-1.5">
-          <label
-            htmlFor="due-date"
-            className="block text-sm font-medium text-gray-700"
-          >
+          <label htmlFor="due-date" className="block text-sm font-medium text-gray-700">
             Due Date
           </label>
           <div className="relative">
@@ -157,7 +197,6 @@ export function TaskForm({
                 type="button"
                 onClick={() => setDueDate("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                aria-label="Clear due date"
               >
                 <X className="w-4 h-4" />
               </button>

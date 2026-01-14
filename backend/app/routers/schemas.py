@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field
+from app.models import Priority, Category
 
 
 class TaskCreate(BaseModel):
@@ -18,6 +19,18 @@ class TaskCreate(BaseModel):
         default=None,
         max_length=1000,
         description="Task description (optional, max 1000 characters)"
+    )
+    priority: Optional[Priority] = Field(
+        default=Priority.MEDIUM,
+        description="Task priority level"
+    )
+    category: Optional[Category] = Field(
+        default=Category.OTHERS,
+        description="Task category"
+    )
+    due_date: Optional[datetime] = Field(
+        default=None,
+        description="Task due date"
     )
 
 
@@ -39,6 +52,18 @@ class TaskUpdate(BaseModel):
         default=None,
         description="Task completion status"
     )
+    priority: Optional[Priority] = Field(
+        default=None,
+        description="Task priority level"
+    )
+    category: Optional[Category] = Field(
+        default=None,
+        description="Task category"
+    )
+    due_date: Optional[datetime] = Field(
+        default=None,
+        description="Task due date"
+    )
 
 
 class TaskResponse(BaseModel):
@@ -49,6 +74,9 @@ class TaskResponse(BaseModel):
     title: str
     description: Optional[str]
     completed: bool
+    priority: Priority
+    category: Category
+    due_date: Optional[datetime]
     created_at: datetime
     updated_at: datetime
 

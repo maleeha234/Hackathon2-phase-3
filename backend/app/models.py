@@ -1,12 +1,30 @@
 """SQLModel database models for User and Task entities."""
 
 from datetime import datetime
+from enum import Enum
 from typing import Optional, List, TYPE_CHECKING
 from sqlmodel import SQLModel, Field, Relationship
 import uuid
 
 if TYPE_CHECKING:
     from .routers.tasks import Task  # noqa: F401
+
+
+class Priority(str, Enum):
+    """Priority levels for tasks."""
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class Category(str, Enum):
+    """Category tags for tasks."""
+    WORK = "work"
+    PERSONAL = "personal"
+    HOME = "home"
+    HEALTH = "health"
+    SHOPPING = "shopping"
+    OTHERS = "others"
 
 
 def utcnow() -> datetime:
@@ -43,6 +61,9 @@ class Task(SQLModel, table=True):
     title: str = Field(min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=1000)
     completed: bool = Field(default=False)
+    priority: Priority = Field(default=Priority.MEDIUM)
+    category: Category = Field(default=Category.OTHERS)
+    due_date: Optional[datetime] = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 

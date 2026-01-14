@@ -1,8 +1,8 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   CheckSquare,
@@ -11,6 +11,9 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  LogOut,
+  User,
+  Search
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TaskProvider } from "@/contexts/TaskContext";
@@ -27,8 +30,32 @@ export default function DashboardLayout({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Persistence for sidebar
+  useEffect(() => {
+    const saved = localStorage.getItem("sidebar_open");
+    if (saved !== null) {
+      setSidebarOpen(saved === "true");
+    }
+    setIsLoaded(true);
+  }, []);
+
+  const toggleSidebar = () => {
+    const newState = !sidebarOpen;
+    setSidebarOpen(newState);
+    localStorage.setItem("sidebar_open", newState.toString());
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("auth_token");
+    router.push("/sign-in");
+  };
+
+  if (!isLoaded) return null; // Avoid hydration mismatch
 
   return (
     <TaskProvider>
@@ -52,11 +79,11 @@ export default function DashboardLayout({
         {/* Logo */}
         <div className="h-16 flex items-center px-4 border-b border-gray-100">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
               <CheckSquare className="w-5 h-5 text-white" />
             </div>
             {sidebarOpen && (
-              <span className="font-semibold text-gray-900">Todo</span>
+              <span className="font-bold text-xl tracking-tight text-gray-900">ProTodo</span>
             )}
           </Link>
         </div>
@@ -72,26 +99,37 @@ export default function DashboardLayout({
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150",
                   isActive
-                    ? "bg-primary-50 text-primary-700"
-                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                    ? "bg-primary-50 text-primary-700 shadow-sm"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                 )}
                 aria-label={item.label}
               >
-                <item.icon className="w-5 h-5 flex-shrink-0" />
+                <item.icon className={cn("w-5 h-5 flex-shrink-0", isActive ? "text-primary-600" : "text-gray-400")} />
                 {sidebarOpen && (
-                  <span className="font-medium">{item.label}</span>
+                  <span className="font-semibold">{item.label}</span>
                 )}
               </Link>
             );
           })}
         </nav>
 
-        {/* Collapse button (desktop only) */}
-        <div className="hidden lg:flex p-3 border-t border-gray-100">
+        {/* Bottom Actions */}
+        <div className="p-3 border-t border-gray-100 space-y-1">
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-            aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            onClick={handleLogout}
+            className={cn(
+              "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-600 hover:bg-red-50 transition-all duration-150",
+              !sidebarOpen && "justify-center px-0"
+            )}
+            title="Logout"
+          >
+            <LogOut className="w-5 h-5 flex-shrink-0" />
+            {sidebarOpen && <span className="font-medium">Logout</span>}
+          </button>
+          
+          <button
+            onClick={toggleSidebar}
+            className="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
           >
             {sidebarOpen ? (
               <>
@@ -106,59 +144,43 @@ export default function DashboardLayout({
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 bg-gray-50/30">
         {/* Header */}
-        <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-gray-200 bg-white">
+        <header className="h-16 flex items-center justify-between px-4 md:px-6 border-b border-gray-200 bg-white sticky top-0 z-30">
           <div className="flex items-center gap-4">
-            {/* Mobile menu button */}
             <button
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg"
-              aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-lg font-semibold text-gray-900 hidden md:block">
-              Dashboard
+            <h1 className="text-lg font-bold text-gray-900 capitalize hidden sm:block">
+              {pathname.split("/").pop() || "Dashboard"}
             </h1>
           </div>
 
-          <div className="flex items-center gap-4">
-            {/* Search */}
-            <div className="hidden md:block relative">
-              <input
-                type="search"
-                placeholder="Search tasks..."
-                className="w-64 h-9 pl-9 pr-4 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
-                aria-label="Search tasks"
-              />
-              <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
+          <div className="flex items-center gap-3 md:gap-6">
+            {/* Global Search Hint */}
+            <div className="hidden lg:flex items-center gap-2 text-gray-400 bg-gray-50 px-3 py-1.5 rounded-md border border-gray-100 italic text-sm">
+               <Search className="w-4 h-4" />
+               <span>Quick search available in Tasks...</span>
             </div>
 
-            {/* Profile */}
-            <button
-              className="w-9 h-9 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-300 transition-colors"
-              aria-label="User profile"
-            >
-              <span className="text-sm font-medium">U</span>
-            </button>
+            <div className="flex items-center gap-3 px-2 py-1 bg-gray-50 rounded-full border border-gray-100">
+               <span className="text-sm font-semibold text-gray-700 hidden md:block pl-2">My workspace</span>
+               <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center text-white shadow-sm font-bold text-xs">
+                 JD
+               </div>
+            </div>
           </div>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 overflow-y-auto w-full">
+           <div className="max-w-[1600px] mx-auto">
+              {children}
+           </div>
+        </main>
       </div>
     </div>
     </TaskProvider>

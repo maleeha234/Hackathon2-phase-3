@@ -79,10 +79,12 @@ As a frontend developer, I want clean, well-documented API endpoints that match 
 - **FR-006**: Backend MUST validate all request payloads against Pydantic models and return 422 for validation errors.
 - **FR-007**: Backend MUST persist all data to Neon PostgreSQL database using SQLModel with async operations.
 - **FR-008**: Backend MUST implement User model compatible with Better Auth's user identifiers.
-- **FR-009**: Backend MUST implement Task model with fields: id, user_id, title, description, completed, created_at, updated_at.
-- **FR-010**: Backend MUST use async engine, async sessions, and async route handlers throughout.
-- **FR-011**: Backend MUST use the exact `DATABASE_URL` environment variable provided for Neon PostgreSQL connection.
-- **FR-012**: Backend MUST provide the exact environment variables as specified: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL`.
+- **FR-009**: Backend MUST implement Task model with fields: id, user_id, title, description, completed, priority, due_date, category, created_at, updated_at.
+- **FR-010**: Backend MUST enforce Priority values: 'Low', 'Medium', 'High'.
+- **FR-011**: Backend MUST enforce Category values: 'Work', 'Personal', 'Home', 'Health', 'Shopping', 'Others'.
+- **FR-012**: Backend MUST use async engine, async sessions, and async route handlers throughout.
+- **FR-013**: Backend MUST use the exact `DATABASE_URL` environment variable provided for Neon PostgreSQL connection.
+- **FR-014**: Backend MUST provide the exact environment variables as specified: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DATABASE_URL`.
 
 ### Key Entities
 

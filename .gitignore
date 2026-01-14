@@ -50,3 +50,10 @@ pip-log.txt
 # Misc
 .cache/
 *.bak
+
+# Temporary Claude files
+tmpclaude-*
+**/tmpclaude-*
+
+# Claude settings
+.claude/settings.local.json

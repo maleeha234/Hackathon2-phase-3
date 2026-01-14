@@ -1,13 +1,6 @@
-import { Task, TaskFormData } from '@/types';
+import { Task, TaskFormData, TaskFilters } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-interface ApiResponse<T> {
-  data?: T;
-  error?: {
-    detail: string;
-  };
-}
 
 class ApiError extends Error {
   constructor(
@@ -25,19 +18,13 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
   if (!response.ok) {
     let errorDetail: string;
-
     try {
       const error = JSON.parse(text);
       errorDetail = error.detail || error.message || response.statusText;
     } catch {
       errorDetail = text || response.statusText;
     }
-
-    throw new ApiError(
-      `API Error: ${response.status}`,
-      response.status,
-      errorDetail
-    );
+    throw new ApiError(`API Error: ${response.status}`, response.status, errorDetail);
   }
 
   try {
@@ -48,112 +35,84 @@ async function handleResponse<T>(response: Response): Promise<T> {
 }
 
 function getAuthHeader(): Record<string, string> {
-  // Get token from localStorage
-  const token = localStorage.getItem('auth_token');
-
-  if (token) {
-    return {
-      Authorization: `Bearer ${token}`,
-    };
-  }
-
-  return {};
+  const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-// Task API
 export const taskApi = {
-  // Get all tasks
-  async list(filter?: { completed?: boolean }): Promise<Task[]> {
+  async list(filters?: TaskFilters): Promise<Task[]> {
     const params = new URLSearchParams();
-    if (filter?.completed !== undefined) {
-      params.append('completed', filter.completed.toString());
-    }
+    if (filters?.completed !== undefined) params.append('completed', filters.completed.toString());
+    if (filters?.priority) params.append('priority', filters.priority);
+    if (filters?.category) params.append('category', filters.category);
+    if (filters?.sort) params.append('sort_by', filters.sort);
+    if (filters?.order) params.append('sort_order', filters.order);
 
     const response = await fetch(`${API_BASE_URL}/api/tasks?${params}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
-
     return handleResponse<Task[]>(response);
   },
 
-  // Get single task
   async get(taskId: string): Promise<Task> {
     const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
-
     return handleResponse<Task>(response);
   },
 
-  // Create task
   async create(data: TaskFormData): Promise<Task> {
     const response = await fetch(`${API_BASE_URL}/api/tasks`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
-      body: JSON.stringify({
-        title: data.title,
-        description: data.description,
-      }),
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
     });
-
     return handleResponse<Task>(response);
   },
 
-  // Update task
   async update(taskId: string, data: Partial<TaskFormData>): Promise<Task> {
     const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
-      body: JSON.stringify({
-        title: data.title,
-        description: data.description,
-      }),
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
     });
-
     return handleResponse<Task>(response);
   },
 
-  // Delete task
   async delete(taskId: string): Promise<void> {
     const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
       method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
-
     await handleResponse<void>(response);
   },
 
-  // Toggle task completion
   async toggleComplete(taskId: string, completed: boolean): Promise<Task> {
     const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/complete`, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
-      },
-      body: JSON.stringify({ completed }),
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
-
     return handleResponse<Task>(response);
   },
 };
 
-// Health check
+export const authApi = {
+  async getUser(): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/api/auth/user`, {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse(response);
+  },
+  async updateProfile(data: any): Promise<any> {
+    const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+};
+
 export const apiHealthCheck = async (): Promise<{ status: string }> => {
   const response = await fetch(`${API_BASE_URL}/health`);
   return handleResponse<{ status: string }>(response);

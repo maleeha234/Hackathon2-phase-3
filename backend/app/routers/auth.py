@@ -1,7 +1,4 @@
-"""Authentication router for signup and signin.
-
-Uses bcrypt for secure password hashing and provides comprehensive error handling.
-"""
+"""Authentication router for signup, signin, and profile management."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer
@@ -16,6 +13,7 @@ import bcrypt
 from ..config import get_settings
 from ..database import get_session
 from ..models import User
+from ..auth import get_current_user
 from sqlmodel import select
 
 
@@ -69,11 +67,43 @@ class SignInRequest(BaseModel):
         return v.lower()
 
 
+class UpdateProfileRequest(BaseModel):
+    """Update profile request model."""
+    name: Optional[str] = None
+    email: Optional[str] = None
+    current_password: Optional[str] = None
+    new_password: Optional[str] = None
+
+    @field_validator('email')
+    @classmethod
+    def validate_email(cls, v: Optional[str]) -> Optional[str]:
+        if v and not re.match(r'^[\w\.-]+@[\w\.-]+\.\w+$', v):
+            raise ValueError('Invalid email format')
+        return v.lower() if v else v
+
+    @field_validator('new_password')
+    @classmethod
+    def validate_new_password(cls, v: Optional[str]) -> Optional[str]:
+        if v:
+            if len(v) < 8:
+                raise ValueError('Password must be at least 8 characters')
+            if not re.search(r'[A-Z]', v):
+                raise ValueError('Password must contain at least one uppercase letter')
+        return v
+
+
 class AuthResponse(BaseModel):
     """Authentication response model."""
     access_token: str
     token_type: str = "bearer"
     user: dict
+
+
+class UserResponse(BaseModel):
+    """User information response model."""
+    id: str
+    email: str
+    name: Optional[str] = None
 
 
 class ErrorResponse(BaseModel):
@@ -84,15 +114,7 @@ class ErrorResponse(BaseModel):
 # ==================== Helper Functions ====================
 
 def hash_password(password: str) -> str:
-    """Hash password using bcrypt with salt.
-
-    Args:
-        password: Plain text password
-
-    Returns:
-        Hashed password
-    """
-    # bcrypt has a 72 byte limit, truncate if necessary
+    """Hash password using bcrypt."""
     password_bytes = password.encode('utf-8')[:72]
     salt = bcrypt.gensalt()
     hashed = bcrypt.hashpw(password_bytes, salt)
@@ -100,15 +122,7 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify password against hash.
-
-    Args:
-        plain_password: Plain text password
-        hashed_password: Hashed password from database
-
-    Returns:
-        True if password matches, False otherwise
-    """
+    """Verify password against hash."""
     try:
         password_bytes = plain_password.encode('utf-8')[:72]
         hash_bytes = hashed_password.encode('utf-8')
@@ -118,15 +132,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(user_id: str, email: str) -> str:
-    """Create JWT access token.
-
-    Args:
-        user_id: User's unique identifier
-        email: User's email
-
-    Returns:
-        JWT token string
-    """
+    """Create JWT access token."""
     expire = datetime.utcnow() + timedelta(days=7)
     payload = {
         "sub": user_id,
@@ -140,157 +146,80 @@ def create_access_token(user_id: str, email: str) -> str:
 
 # ==================== Endpoints ====================
 
-@router.post(
-    "/auth/signup",
-    response_model=AuthResponse,
-    responses={
-        400: {"model": ErrorResponse, "description": "Duplicate email"},
-        422: {"model": ErrorResponse, "description": "Validation error"},
-        500: {"model": ErrorResponse, "description": "Internal server error"},
-    },
-    summary="Create new user account",
-    description="Register a new user with email and password. Password must be at least 8 characters with uppercase, lowercase, and number.",
-)
-async def signup(
-    data: SignUpRequest,
-    session = Depends(get_session),
-) -> AuthResponse:
-    """Create a new user account.
+@router.post("/auth/signup", response_model=AuthResponse)
+async def signup(data: SignUpRequest, session = Depends(get_session)) -> AuthResponse:
+    """Create a new user account."""
+    result = await session.execute(select(User).where(User.email == data.email))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="Email already registered")
 
-    Validates input, checks for duplicate emails, hashes password with bcrypt,
-    and returns JWT token for immediate authentication.
-
-    Raises:
-        HTTPException: If validation fails or email already exists
-    """
-    try:
-        # Check if email already exists
-        result = await session.execute(
-            select(User).where(User.email == data.email)
-        )
-        existing_user = result.scalar_one_or_none()
-
-        if existing_user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered. Please sign in instead."
-            )
-
-        # Generate user ID from email hash
-        user_id = hashlib.sha256(data.email.encode()).hexdigest()[:32]
-
-        # Hash password using bcrypt
-        password_hash = hash_password(data.password)
-
-        # Create new user
-        new_user = User(
-            id=user_id,
-            email=data.email,
-            password_hash=password_hash,
-            name=data.name,
-        )
-        session.add(new_user)
-        await session.commit()
-        await session.refresh(new_user)
-
-        # Generate access token
-        access_token = create_access_token(user_id, data.email)
-
-        return AuthResponse(
-            access_token=access_token,
-            user={
-                "id": new_user.id,
-                "email": new_user.email,
-                "name": new_user.name,
-            }
-        )
-
-    except HTTPException:
-        # Re-raise HTTP exceptions (validation, duplicate email)
-        raise
-    except Exception as e:
-        # Catch and log any unexpected errors
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"An error occurred while creating your account. Please try again later."
-        )
+    user_id = hashlib.sha256(data.email.encode()).hexdigest()[:32]
+    new_user = User(id=user_id, email=data.email, password_hash=hash_password(data.password), name=data.name)
+    session.add(new_user)
+    await session.commit()
+    await session.refresh(new_user)
+    
+    return AuthResponse(
+        access_token=create_access_token(user_id, data.email),
+        user={"id": new_user.id, "email": new_user.email, "name": new_user.name}
+    )
 
 
-@router.post(
-    "/auth/signin",
-    response_model=AuthResponse,
-    responses={
-        401: {"model": ErrorResponse, "description": "Invalid credentials"},
-        404: {"model": ErrorResponse, "description": "User not found"},
-        500: {"model": ErrorResponse, "description": "Internal server error"},
-    },
-    summary="Sign in to existing account",
-    description="Authenticate with email and password to receive JWT access token.",
-)
-async def signin(
-    data: SignInRequest,
-    session = Depends(get_session),
-) -> AuthResponse:
-    """Sign in existing user.
+@router.post("/auth/signin", response_model=AuthResponse)
+async def signin(data: SignInRequest, session = Depends(get_session)) -> AuthResponse:
+    """Sign in existing user."""
+    result = await session.execute(select(User).where(User.email == data.email))
+    user = result.scalar_one_or_none()
 
-    Verifies credentials using bcrypt password verification and returns JWT token.
+    if user is None or not verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    Raises:
-        HTTPException: If user not found or password invalid
-    """
-    try:
-        # Find user by email
-        result = await session.execute(
-            select(User).where(User.email == data.email)
-        )
-        user = result.scalar_one_or_none()
-
-        if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No account found with this email. Please sign up first."
-            )
-
-        # Verify password using bcrypt
-        if not verify_password(data.password, user.password_hash):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid password. Please try again."
-            )
-
-        # Generate access token
-        access_token = create_access_token(user.id, user.email)
-
-        return AuthResponse(
-            access_token=access_token,
-            user={
-                "id": user.id,
-                "email": user.email,
-                "name": user.name,
-            }
-        )
-
-    except HTTPException:
-        # Re-raise HTTP exceptions (user not found, invalid password)
-        raise
-    except Exception as e:
-        # Catch and log any unexpected errors
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An error occurred while signing in. Please try again later."
-        )
+    return AuthResponse(
+        access_token=create_access_token(user.id, user.email),
+        user={"id": user.id, "email": user.email, "name": user.name}
+    )
 
 
-@router.get(
-    "/auth/user",
-    responses={
-        401: {"model": ErrorResponse, "description": "Unauthorized"},
-    },
-    summary="Get current user",
-    description="Get information about the currently authenticated user.",
-)
-async def get_current_user_info(
-    user_id: str = Depends(lambda: Depends(security)),
-) -> dict:
-    """Get current user information."""
-    return {"message": "Use JWT token to access protected endpoints"}
+@router.get("/auth/user", response_model=UserResponse)
+async def get_user_profile(user_id: str = Depends(get_current_user), session = Depends(get_session)):
+    """Get current user profile."""
+    result = await session.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+
+@router.patch("/auth/profile", response_model=UserResponse)
+async def update_profile(
+    data: UpdateProfileRequest,
+    user_id: str = Depends(get_current_user),
+    session = Depends(get_session)
+):
+    """Update user profile information and password."""
+    result = await session.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # Update name
+    if data.name is not None:
+        user.name = data.name
+
+    # Update email (check for duplicates)
+    if data.email and data.email != user.email:
+        duplicate_check = await session.execute(select(User).where(User.email == data.email))
+        if duplicate_check.scalar_one_or_none():
+            raise HTTPException(status_code=400, detail="Email already in use")
+        user.email = data.email
+
+    # Update password
+    if data.new_password:
+        if not data.current_password or not verify_password(data.current_password, user.password_hash):
+            raise HTTPException(status_code=400, detail="Invalid current password")
+        user.password_hash = hash_password(data.new_password)
+
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return user
