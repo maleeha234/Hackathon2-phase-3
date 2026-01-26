@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field
-from app.models import Priority, Category
+from ..models import Priority, Category
 
 
 class TaskCreate(BaseModel):

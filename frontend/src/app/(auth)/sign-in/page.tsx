@@ -28,7 +28,7 @@ export default function SignInPage() {
       // Redirect to dashboard on success
       router.push("/tasks");
     } catch (err) {
-      const message = err instanceof AuthError ? err.detail : "Invalid email or password. Please try again.";
+      const message = err instanceof AuthError && err.detail ? err.detail : "Invalid email or password. Please try again.";
       setError(message);
     } finally {
       setIsLoading(false);

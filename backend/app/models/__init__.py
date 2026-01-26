@@ -7,7 +7,7 @@ from sqlmodel import SQLModel, Field, Relationship
 import uuid
 
 if TYPE_CHECKING:
-    from .routers.tasks import Task  # noqa: F401
+    pass  # We don't need to import Task here since it's in the same file
 
 
 class Priority(str, Enum):
@@ -68,4 +68,8 @@ class Task(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow)
 
     # Relationship to user
-    user: User = Relationship(back_populates="tasks")
+    user: Optional[User] = Relationship(back_populates="tasks")
+
+
+from .conversation import Conversation
+from .message import Message

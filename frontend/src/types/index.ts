@@ -39,3 +39,38 @@ export interface Toast {
   title: string;
   message?: string;
 }
+
+// Chat Types
+export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
+
+export interface ChatMessage {
+  id?: string;
+  role: MessageRole;
+  content: string;
+  createdAt: Date;
+  toolCalls?: ToolCall[];
+  toolResults?: ToolResult[];
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: Record<string, any>;
+}
+
+export interface ToolResult {
+  toolCallId: string;
+  result: any;
+}
+
+export interface ChatRequest {
+  message: string;
+  conversation_id?: number;
+}
+
+export interface ChatResponse {
+  conversation_id?: number;
+  response: string;
+  tool_calls?: any[];
+}
+

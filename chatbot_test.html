@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chatbot Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .step { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+        #result { margin-top: 20px; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Chatbot Functionality Test</h1>
+        
+        <div class="step info">
+            <h3>Step 1: Verify Backend Status</h3>
+            <button onclick="checkBackend()">Check Backend Health</button>
+            <div id="backend-status"></div>
+        </div>
+        
+        <div class="step info">
+            <h3>Step 2: Create/Test User Account</h3>
+            <input type="email" id="email" placeholder="Email (e.g., test@example.com)">
+            <input type="password" id="password" placeholder="Password (8+ chars with uppercase, lowercase, number)">
+            <button onclick="createAccount()">Create Account</button>
+            <button onclick="signIn()">Sign In</button>
+            <div id="auth-result"></div>
+        </div>
+        
+        <div class="step info">
+            <h3>Step 3: Test Chat Functionality</h3>
+            <input type="text" id="chat-message" placeholder="Enter a message for the chatbot" style="width: 300px;">
+            <button onclick="sendChatMessage()">Send Message</button>
+            <div id="chat-result"></div>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        let authToken = '';
+        let userId = '';
+        
+        async function checkBackend() {
+            try {
+                const response = await fetch('http://localhost:8000/health');
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    document.getElementById('backend-status').innerHTML = 
+                        '<span style="color: green;">✓ Backend is healthy</span>';
+                    return true;
+                } else {
+                    document.getElementById('backend-status').innerHTML = 
+                        '<span style="color: red;">✗ Backend issue: ' + JSON.stringify(data) + '</span>';
+                    return false;
+                }
+            } catch (error) {
+                document.getElementById('backend-status').innerHTML = 
+                    '<span style="color: red;">✗ Cannot reach backend: ' + error.message + '</span>';
+                return false;
+            }
+        }
+        
+        async function createAccount() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                alert('Please enter both email and password');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/auth/signup', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password,
+                        name: 'Test User'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    authToken = data.access_token;
+                    userId = data.user.id;
+                    document.getElementById('auth-result').innerHTML = 
+                        '<span style="color: green;">✓ Account created successfully!</span>';
+                    localStorage.setItem('auth_token', authToken);
+                    localStorage.setItem('user_id', userId);
+                } else {
+                    document.getElementById('auth-result').innerHTML = 
+                        '<span style="color: red;">✗ Error: ' + JSON.stringify(data) + '</span>';
+                }
+            } catch (error) {
+                document.getElementById('auth-result').innerHTML = 
+                    '<span style="color: red;">✗ Error: ' + error.message + '</span>';
+            }
+        }
+        
+        async function signIn() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                alert('Please enter both email and password');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/auth/signin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    authToken = data.access_token;
+                    userId = data.user.id;
+                    document.getElementById('auth-result').innerHTML = 
+                        '<span style="color: green;">✓ Signed in successfully!</span>';
+                    localStorage.setItem('auth_token', authToken);
+                    localStorage.setItem('user_id', userId);
+                } else {
+                    document.getElementById('auth-result').innerHTML = 
+                        '<span style="color: red;">✗ Sign in failed: ' + JSON.stringify(data) + '</span>';
+                }
+            } catch (error) {
+                document.getElementById('auth-result').innerHTML = 
+                    '<span style="color: red;">✗ Error: ' + error.message + '</span>';
+            }
+        }
+        
+        async function sendChatMessage() {
+            if (!authToken || !userId) {
+                document.getElementById('chat-result').innerHTML = 
+                    '<span style="color: red;">✗ Please sign in first</span>';
+                return;
+            }
+            
+            const message = document.getElementById('chat-message').value;
+            if (!message) {
+                alert('Please enter a message');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`http://localhost:8000/api/${userId}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        conversation_id: null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('chat-result').innerHTML = 
+                        `<div style="color: green;">
+                            <strong>Bot:</strong> ${data.assistant_message}<br>
+                            <small>Conversation ID: ${data.conversation_id}</small>
+                        </div>`;
+                } else {
+                    document.getElementById('chat-result').innerHTML = 
+                        '<span style="color: red;">✗ Chat error: ' + JSON.stringify(data) + '</span>';
+                }
+            } catch (error) {
+                document.getElementById('chat-result').innerHTML = 
+                    '<span style="color: red;">✗ Error: ' + error.message + '</span>';
+            }
+        }
+        
+        // Check backend status on page load
+        window.onload = function() {
+            checkBackend();
+            
+            // Try to restore auth info from localStorage
+            const storedToken = localStorage.getItem('auth_token');
+            const storedUserId = localStorage.getItem('user_id');
+            
+            if (storedToken && storedUserId) {
+                authToken = storedToken;
+                userId = storedUserId;
+                document.getElementById('auth-result').innerHTML = 
+                    '<span style="color: green;">✓ Restored login info from storage</span>';
+            }
+        };
+    </script>
+</body>
+</html>

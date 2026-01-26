@@ -24,6 +24,9 @@ const navItems = [
   { icon: Settings, label: "Settings", href: "/settings" },
 ];
 
+import { ChatPanel } from '@/components/chat/ChatPanel';
+import { authApi } from '@/lib/api';
+
 export default function DashboardLayout({
   children,
 }: {
@@ -34,13 +37,28 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
-  // Persistence for sidebar
+  // Persistence for sidebar & user fetching
   useEffect(() => {
     const saved = localStorage.getItem("sidebar_open");
     if (saved !== null) {
       setSidebarOpen(saved === "true");
     }
+
+    // Fetch current user ID for chat
+    const fetchUser = async () => {
+      try {
+        const user = await authApi.getUser();
+        if (user && user.id) {
+          setUserId(user.id.toString());
+        }
+      } catch (err) {
+        console.error("Failed to fetch user for chat", err);
+      }
+    };
+
+    fetchUser();
     setIsLoaded(true);
   }, []);
 
@@ -59,7 +77,7 @@ export default function DashboardLayout({
 
   return (
     <TaskProvider>
-      <div className="min-h-screen bg-white flex">
+      <div className="min-h-screen bg-white flex relative">
         {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div
@@ -126,7 +144,7 @@ export default function DashboardLayout({
             <LogOut className="w-5 h-5 flex-shrink-0" />
             {sidebarOpen && <span className="font-medium">Logout</span>}
           </button>
-          
+
           <button
             onClick={toggleSidebar}
             className="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
@@ -182,6 +200,9 @@ export default function DashboardLayout({
            </div>
         </main>
       </div>
+
+      {/* Chat Bot Integration */}
+      {userId && <ChatPanel userId={userId} />}
     </div>
     </TaskProvider>
   );

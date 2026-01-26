@@ -53,7 +53,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
       setTasks(filtered);
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : 'Failed to fetch tasks';
+      const message = err instanceof ApiError && err.detail ? err.detail : 'Failed to fetch tasks';
       setError(message);
     } finally {
       setLoading(false);
@@ -74,7 +74,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       // Optimistic update
       setTasks((prev) => [newTask, ...prev]);
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : 'Failed to create task';
+      const message = err instanceof ApiError && err.detail ? err.detail : 'Failed to create task';
       setError(message);
       throw err;
     }
@@ -89,7 +89,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       // Optimistic update
       setTasks((prev) => prev.map((task) => (task.id === id ? updated : task)));
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : 'Failed to update task';
+      const message = err instanceof ApiError && err.detail ? err.detail : 'Failed to update task';
       setError(message);
       throw err;
     }
@@ -105,7 +105,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
       await taskApi.delete(id);
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : 'Failed to delete task';
+      const message = err instanceof ApiError && err.detail ? err.detail : 'Failed to delete task';
       setError(message);
       throw err;
     }
@@ -125,7 +125,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
       await taskApi.toggleComplete(id, newCompleted);
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : 'Failed to update task';
+      const message = err instanceof ApiError && err.detail ? err.detail : 'Failed to update task';
       setError(message);
 
       // Rollback

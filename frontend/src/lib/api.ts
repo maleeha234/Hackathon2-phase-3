@@ -1,4 +1,4 @@
-import { Task, TaskFormData, TaskFilters } from '@/types';
+import { Task, TaskFormData, TaskFilters, ChatRequest, ChatResponse } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -93,6 +93,17 @@ export const taskApi = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
     return handleResponse<Task>(response);
+  },
+};
+
+export const chatApi = {
+  async sendMessage(userId: string, data: ChatRequest): Promise<ChatResponse> {
+    const response = await fetch(`${API_BASE_URL}/api/${userId}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(data),
+    });
+    return handleResponse<ChatResponse>(response);
   },
 };
 

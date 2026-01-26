@@ -45,7 +45,7 @@ export default function TasksPage() {
         );
       }
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : "Failed to update task";
+      const message = err instanceof ApiError && err.detail ? err.detail : "Failed to update task";
       toast.error("Error", message);
     }
   };
@@ -62,7 +62,7 @@ export default function TasksPage() {
       await deleteTask(id);
       toast.success("Task deleted", "The task has been removed.");
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : "Failed to delete task";
+      const message = err instanceof ApiError && err.detail ? err.detail : "Failed to delete task";
       toast.error("Error", message);
     }
   };
@@ -85,7 +85,7 @@ export default function TasksPage() {
       setIsFormOpen(false);
       setEditingTask(null);
     } catch (err) {
-      const message = err instanceof ApiError ? err.detail : "Failed to save task";
+      const message = err instanceof ApiError && err.detail ? err.detail : "Failed to save task";
       toast.error("Error", message);
     } finally {
       setIsFormLoading(false);
@@ -141,7 +141,7 @@ export default function TasksPage() {
         onEdit={handleEdit}
         onDelete={handleDelete}
         onCreateNew={handleCreateNew}
-        loading={loading}
+        isLoading={loading}
       />
 
       {/* Task form modal */}

@@ -60,7 +60,7 @@ export default function SignUpPage() {
       // Redirect to dashboard on success
       router.push("/tasks");
     } catch (err) {
-      const message = err instanceof AuthError ? err.detail : "Failed to create account. Please try again.";
+      const message = err instanceof AuthError && err.detail ? err.detail : "Failed to create account. Please try again.";
       setError(message);
     } finally {
       setIsLoading(false);
