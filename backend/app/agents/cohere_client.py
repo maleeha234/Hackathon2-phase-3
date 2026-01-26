@@ -1,7 +1,11 @@
 import os
+from dotenv import load_dotenv
 import cohere
 from typing import List, Dict, Any, Optional
 import logging
+
+# Load environment variables from .env file
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
