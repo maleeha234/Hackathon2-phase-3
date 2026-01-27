@@ -52,15 +52,15 @@ function getApiUrl(): string {
 
 // Token storage helpers
 function setToken(token: string) {
-  localStorage.setItem('auth_token', token);
+  localStorage.setItem('token', token);
 }
 
 function getToken(): string | null {
-  return localStorage.getItem('auth_token');
+  return localStorage.getItem('token');
 }
 
 function clearToken() {
-  localStorage.removeItem('auth_token');
+  localStorage.removeItem('token');
 }
 
 export const authApi = {

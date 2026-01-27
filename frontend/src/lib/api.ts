@@ -35,8 +35,8 @@ async function handleResponse<T>(response: Response): Promise<T> {
   }
 }
 
-function getAuthHeader(): Record<string, string> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+function getAuthHeaders() {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -58,14 +58,20 @@ export const taskApi = {
     if (filters?.order) params.append('sort_order', filters.order);
 
     const response = await fetch(`${getApiBaseUrl()}/api/tasks?${params}`, {
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
     });
     return handleResponse<Task[]>(response);
   },
 
   async get(taskId: string): Promise<Task> {
     const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}`, {
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
     });
     return handleResponse<Task>(response);
   },
@@ -73,7 +79,10 @@ export const taskApi = {
   async create(data: TaskFormData): Promise<Task> {
     const response = await fetch(`${getApiBaseUrl()}/api/tasks`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
       body: JSON.stringify(data),
     });
     return handleResponse<Task>(response);
@@ -82,7 +91,10 @@ export const taskApi = {
   async update(taskId: string, data: Partial<TaskFormData>): Promise<Task> {
     const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
       body: JSON.stringify(data),
     });
     return handleResponse<Task>(response);
@@ -91,7 +103,10 @@ export const taskApi = {
   async delete(taskId: string): Promise<void> {
     const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}`, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
     });
     await handleResponse<void>(response);
   },
@@ -99,7 +114,10 @@ export const taskApi = {
   async toggleComplete(taskId: string, completed: boolean): Promise<Task> {
     const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}/complete`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
     });
     return handleResponse<Task>(response);
   },
@@ -109,7 +127,10 @@ export const chatApi = {
   async sendMessage(userId: string, data: ChatRequest): Promise<ChatResponse> {
     const response = await fetch(`${getApiBaseUrl()}/api/${userId}/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
       body: JSON.stringify(data),
     });
     return handleResponse<ChatResponse>(response);
@@ -119,14 +140,17 @@ export const chatApi = {
 export const authApi = {
   async getUser(): Promise<any> {
     const response = await fetch(`${getApiBaseUrl()}/api/auth/user`, {
-      headers: { ...getAuthHeader() },
+      headers: { ...getAuthHeaders() },
     });
     return handleResponse(response);
   },
   async updateProfile(data: any): Promise<any> {
     const response = await fetch(`${getApiBaseUrl()}/api/auth/profile`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
       body: JSON.stringify(data),
     });
     return handleResponse(response);
