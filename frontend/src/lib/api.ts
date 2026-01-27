@@ -17,6 +17,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
   const text = await response.text();
 
   if (!response.ok) {
+    console.error("BACKEND ERROR in handleResponse:", text);
     let errorDetail: string;
     try {
       const error = JSON.parse(text);
