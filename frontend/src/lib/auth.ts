@@ -75,9 +75,20 @@ export const authApi = {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("BACKEND ERROR:", errorText);
-      throw new Error(errorText);
+      const errorData = await response.text();
+      let errorMessage = errorData;
+
+      // Try to parse as JSON to get the detail field
+      try {
+        const parsed = JSON.parse(errorData);
+        errorMessage = parsed.detail || errorData;
+      } catch {
+        // If parsing fails, use the raw text
+        errorMessage = errorData;
+      }
+
+      console.error("BACKEND ERROR:", errorData);
+      throw new AuthError(errorMessage, response.status, errorMessage);
     }
 
     const data = await handleResponse<AuthResponse>(response);
@@ -96,9 +107,20 @@ export const authApi = {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("BACKEND ERROR:", errorText);
-      throw new Error(errorText);
+      const errorData = await response.text();
+      let errorMessage = errorData;
+
+      // Try to parse as JSON to get the detail field
+      try {
+        const parsed = JSON.parse(errorData);
+        errorMessage = parsed.detail || errorData;
+      } catch {
+        // If parsing fails, use the raw text
+        errorMessage = errorData;
+      }
+
+      console.error("BACKEND ERROR:", errorData);
+      throw new AuthError(errorMessage, response.status, errorMessage);
     }
 
     const data = await handleResponse<AuthResponse>(response);
