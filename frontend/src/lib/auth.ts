@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export interface AuthResponse {
   access_token: string;
@@ -59,6 +59,14 @@ async function handleResponse<T>(response: Response): Promise<T> {
   }
 }
 
+function getApiUrl(): string {
+  const url = process.env.NEXT_PUBLIC_API_URL;
+  if (!url) {
+    throw new Error('NEXT_PUBLIC_API_URL environment variable is not set');
+  }
+  return url;
+}
+
 // Token storage helpers
 function setToken(token: string) {
   localStorage.setItem('auth_token', token);
@@ -75,7 +83,7 @@ function clearToken() {
 export const authApi = {
   // Sign in
   async signIn(credentials: SignInCredentials): Promise<AuthResponse> {
-    const response = await fetch(`${API_URL}/api/auth/signin`, {
+    const response = await fetch(`${getApiUrl()}/api/auth/signin`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -90,7 +98,7 @@ export const authApi = {
 
   // Sign up
   async signUp(credentials: SignUpCredentials): Promise<AuthResponse> {
-    const response = await fetch(`${API_URL}/api/auth/signup`, {
+    const response = await fetch(`${getApiUrl()}/api/auth/signup`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

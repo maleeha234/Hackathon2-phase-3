@@ -1,6 +1,6 @@
 import { Task, TaskFormData, TaskFilters, ChatRequest, ChatResponse } from '@/types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 class ApiError extends Error {
   constructor(
@@ -39,6 +39,14 @@ function getAuthHeader(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+function getApiBaseUrl(): string {
+  const url = process.env.NEXT_PUBLIC_API_URL;
+  if (!url) {
+    throw new Error('NEXT_PUBLIC_API_URL environment variable is not set');
+  }
+  return url;
+}
+
 export const taskApi = {
   async list(filters?: TaskFilters): Promise<Task[]> {
     const params = new URLSearchParams();
@@ -48,21 +56,21 @@ export const taskApi = {
     if (filters?.sort) params.append('sort_by', filters.sort);
     if (filters?.order) params.append('sort_order', filters.order);
 
-    const response = await fetch(`${API_BASE_URL}/api/tasks?${params}`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/tasks?${params}`, {
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
     return handleResponse<Task[]>(response);
   },
 
   async get(taskId: string): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}`, {
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
     return handleResponse<Task>(response);
   },
 
   async create(data: TaskFormData): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/api/tasks`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify(data),
@@ -71,7 +79,7 @@ export const taskApi = {
   },
 
   async update(taskId: string, data: Partial<TaskFormData>): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify(data),
@@ -80,7 +88,7 @@ export const taskApi = {
   },
 
   async delete(taskId: string): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
@@ -88,7 +96,7 @@ export const taskApi = {
   },
 
   async toggleComplete(taskId: string, completed: boolean): Promise<Task> {
-    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/complete`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/tasks/${taskId}/complete`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
     });
@@ -98,7 +106,7 @@ export const taskApi = {
 
 export const chatApi = {
   async sendMessage(userId: string, data: ChatRequest): Promise<ChatResponse> {
-    const response = await fetch(`${API_BASE_URL}/api/${userId}/chat`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/${userId}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify(data),
@@ -109,13 +117,13 @@ export const chatApi = {
 
 export const authApi = {
   async getUser(): Promise<any> {
-    const response = await fetch(`${API_BASE_URL}/api/auth/user`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/auth/user`, {
       headers: { ...getAuthHeader() },
     });
     return handleResponse(response);
   },
   async updateProfile(data: any): Promise<any> {
-    const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
+    const response = await fetch(`${getApiBaseUrl()}/api/auth/profile`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify(data),
@@ -125,7 +133,7 @@ export const authApi = {
 };
 
 export const apiHealthCheck = async (): Promise<{ status: string }> => {
-  const response = await fetch(`${API_BASE_URL}/health`);
+  const response = await fetch(`${getApiBaseUrl()}/health`);
   return handleResponse<{ status: string }>(response);
 };
 
