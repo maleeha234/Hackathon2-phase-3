@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 from jose import jwt
 import re
 import hashlib
-from passlib.context import CryptContext
 
 from ..config import get_settings
 from ..database import get_session
@@ -113,28 +112,15 @@ class ErrorResponse(BaseModel):
 
 # ==================== Helper Functions ====================
 
-import bcrypt
+from passlib.context import CryptContext
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:
-    """Hash password using bcrypt."""
-    # Truncate password to 72 bytes to comply with bcrypt limitations
-    password_bytes = password.encode('utf-8')
-    if len(password_bytes) > 72:
-        password_bytes = password_bytes[:72]
-    # Generate a salt and hash the password
-    salt = bcrypt.gensalt()
-    hashed = bcrypt.hashpw(password_bytes, salt)
-    return hashed.decode('utf-8')
-
+    return pwd_context.hash(password)
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify password against hash."""
-    try:
-        password_bytes = plain_password.encode('utf-8')
-        hashed_bytes = hashed_password.encode('utf-8')
-        return bcrypt.checkpw(password_bytes, hashed_bytes)
-    except Exception:
-        return False
+    return pwd_context.verify(plain_password, hashed_password)
 
 
 def create_access_token(user_id: str, email: str) -> str:
