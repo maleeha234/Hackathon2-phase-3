@@ -69,8 +69,8 @@ class MockCohereResponse:
         if tool_results:
             # If there are tool results, generate a response based on them
             return "I've processed your request using the tools."
-        elif any(word in message_lower for word in ["hello", "hi", "hey"]):
-            return "Hello! I'm your AI assistant. How can I help you manage your tasks today?"
+        elif any(greeting in message_lower for greeting in ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "thanks", "thank you"]):
+            return "Hello! I'm your AI task assistant. How can I help you manage your tasks today?"
         elif any(word in message_lower for word in ["add", "create", "new task"]):
             return "I can help you add a task. Please provide the task details."
         elif any(word in message_lower for word in ["list", "show", "view", "my tasks"]):
@@ -78,7 +78,7 @@ class MockCohereResponse:
         elif any(word in message_lower for word in ["complete", "done", "finish"]):
             return "I can help you mark a task as complete. Please specify which task."
         elif any(word in message_lower for word in ["delete", "remove"]):
-            return "I can help you delete a task. Please specify which task to delete."
+            return "I can help you list your tasks first so you can identify which one to delete. Here are your tasks: [sample task list with IDs]. Which one would you like to delete?"
         elif any(word in message_lower for word in ["update", "change", "modify"]):
             return "I can help you update a task. Please specify what you'd like to change."
         else:
